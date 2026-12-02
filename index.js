@@ -64,7 +64,7 @@ if (!uriHasCredentials) {
 }
 
 const globalForMongo = globalThis;
-const client =
+export const client =
   globalForMongo.homeFixBackendMongoClient ||
   new MongoClient(connectionString, mongoOptions);
 globalForMongo.homeFixBackendMongoClient = client;
@@ -166,7 +166,7 @@ const commonUserDefaults = {
 };
 const commonUserFields = [...Object.keys(commonUserDefaults), "createdAt", "updatedAt"];
 
-const initializeIndexes = () =>
+export const initializeIndexes = () =>
   Promise.all([
     customerCollection.createIndex({ userId: 1 }, { unique: true }),
     technicianCollection.createIndex({ userId: 1 }, { unique: true }),
@@ -211,7 +211,6 @@ export async function connectToMongoDB() {
   if (!databaseReady) {
     databaseReady = (async () => {
       await client.connect();
-      await initializeIndexes();
       console.log("You successfully connected to MongoDB!");
       return client;
     })().catch((error) => {
@@ -413,8 +412,9 @@ const watchUserRegistrations = async () => {
   }
 };
 
-if (process.env.VERCEL !== "1") {
+if (process.env.VERCEL !== "1" && process.env.HOMEFIX_INDEX_SETUP !== "1") {
   void connectToMongoDB()
+    .then(initializeIndexes)
     .then(syncExistingRoleProfiles)
     .then(watchUserRegistrations)
     .catch((error) => {
@@ -739,7 +739,6 @@ const issueAccessToken = async (req, res) => {
   if (!["customer", "technician", "admin"].includes(authSession.user.role)) {
     return res.status(403).send({ message: "Account role is unavailable" });
   }
-  await syncRoleProfile(authSession.user);
   res.send({
     accessToken: await createAccessToken(authSession.user, authSession.session),
     tokenType: "Bearer",
@@ -3425,7 +3424,7 @@ app.use((error, req, res, next) => {
 });
 
 // Start the server
-if (process.env.VERCEL !== "1") {
+if (process.env.VERCEL !== "1" && process.env.HOMEFIX_INDEX_SETUP !== "1") {
   app.listen(port, () => {
     console.log(`Example app listening on port ${port}`);
     if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {

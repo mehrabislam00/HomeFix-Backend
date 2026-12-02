@@ -52,6 +52,7 @@ process liveness response.
 ```text
 HomeFix-Backend/
 ├── index.js         # API server, routes, authentication, database, and payments
+├── scripts/         # One-time database maintenance commands
 ├── .env.example     # Required environment variable template
 ├── vercel.json      # Vercel serverless deployment configuration
 ├── package.json
@@ -263,11 +264,17 @@ The repository includes `vercel.json` for Vercel serverless deployment.
 
 1. Import the backend repository into Vercel.
 2. Add all required environment variables in **Project Settings > Environment Variables**.
-3. Deploy the project.
-4. Configure the Stripe webhook URL using the deployed API domain.
-5. Connect the client application to the deployed API URL.
+3. Before deploying this change, run `npm run db:indexes` once with the
+   production MongoDB environment variables available. This provisions the
+   required indexes outside the serverless request path.
+4. Deploy the project.
+5. Configure the Stripe webhook URL using the deployed API domain.
+6. Connect the client application to the deployed API URL.
 
 The MongoDB Atlas network access rules must allow the deployment environment to connect.
+Index creation is intentionally not repeated on serverless cold starts. When
+adding or changing indexes, update `initializeIndexes` in `index.js` and run
+the provisioning command again.
 
 ## Health Check
 
